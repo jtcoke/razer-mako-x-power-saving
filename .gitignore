@@ -10,10 +10,10 @@ build/
 dist/
 *.manifest
 
-# 打包产物（用 --include-exe 时才提交）
+# Build artifacts (commit only if you intend to ship a binary)
 *.exe
 
-# 编辑器 / 系统
+# Editors / OS
 .vscode/
 .idea/
 Thumbs.db

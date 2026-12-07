@@ -1,6 +1,6 @@
-# 运行时依赖
+# Runtime dependency (CLI only needs this one)
 hidapi>=0.14.0
 
-# GUI / 打包（仅在需要运行界面或自行打包时安装）
+# GUI and packaging (only needed to run the UI or build the exe)
 PySide6-Essentials>=6.5.0
 pyinstaller>=6.0.0

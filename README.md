@@ -9,6 +9,7 @@ Fixes Synapse's inability to save the auto-sleep timeout — a bug in its Mako X
 **中文** | [English](#english)
 
 ![界面截图 / Screenshot](docs/screenshot-zh.png)
+
 ---
 
 # 中文
@@ -29,7 +30,7 @@ Mako X 的模块版本是 `1.0.0`，Razer 服务器更新清单返回 `null`，�
 
 ## 功能
 
-- **五种档位**：15 / 30 / 45 / 60 分钟（与官方一致）+ 关闭节能
+- **四个时长档**：15 / 30 / 45 / 60 分钟（与官方一致），外加关闭节能
 - **关闭节能**只关闭固件的自动休眠开关，**不改待机时长**——切回任一档位时原时长还在
 - 设置写入设备固件，**断电重启不丢**
 - 中文 / 英文双语，自动识别系统语言，可手动切换
@@ -110,7 +111,7 @@ buf[4..5] = 数据长度
 buf[6]   = class
 buf[7]   = id
 buf[8..] = 载荷
-buf[61]  = 校验和           buf[2..87] 异或
+buf[61]  = 校验和           buf[2..62] 异或
 buf[62]  = 0
 ```
 
@@ -136,7 +137,7 @@ r[9..] = data
 | 四个时长档写入（900/1800/2700/3600 秒） | 开关开启 + 时长全部回读一致 |
 | 关闭档（只关开关，不写时长） | `enabled=0`，时长保持原值 |
 | USB 禁用/启用后 | 设置保持，已持久化到固件 |
-| Synapse 启动后读回 | `{"enabled":1} {"timeToSleep":1800}` 正确识别，未覆盖 |
+| Synapse 启动后读回 | `enabled=1`、`timeToSleep=1800` 正确识别，未覆盖 |
 | 切语言耗时 | 1–3 ms |
 | 打包后启动 | 无控制台窗口（`CREATE_NO_WINDOW`） |
 
@@ -163,15 +164,15 @@ Razer Synapse's Mako X module (productId `1453`) is broken when writing power-sa
 | 4.0.959 (beta) | Error is swallowed, but no HID command is sent after `ON_SET_POWER_SAVING` — fails silently |
 
 Either way, the standby timeout you pick in the UI never reaches the device.
-The Mako X module is at version `1.0.0`, Razer's update manifest returns `null`, and
-upgrading Synapse itself does not fix it.
+The Mako X module is stuck at `1.0.0` and Razer's update manifest returns `null`, so upgrading
+Synapse itself does not fix it.
 
 **The firmware fully supports these settings** — only Synapse's write path is broken.
-This project talks to the device over HID directly.
+This project talks to the device directly over HID.
 
 ## Features
 
-- **Five presets**: 15 / 30 / 45 / 60 min (matching the official app) + power saving off
+- **Four timeout presets**: 15 / 30 / 45 / 60 min (matching the official app), plus power saving off
 - **"Off" only clears the firmware's auto-sleep switch** and leaves the standby timeout untouched,
   so switching back to any preset restores your previous value
 - Written to device firmware — **survives unplug and reboot**
@@ -192,20 +193,21 @@ Clicking a preset writes immediately; every write is verified by reading back.
 python -m pip install hidapi
 
 python mako_power.py status              # read current state
-python mako_power.py on --minutes 30     # enable, sleep after 30 min idle
+python mako_power.py on --minutes 30     # enable, sleep after 30 min without audio
 python mako_power.py off                 # disable auto sleep, keep the timeout
 python mako_power.py set --minutes 60    # change timeout only, leave the switch alone
 python mako_power.py -v raw              # diagnose: dump raw HID reports
 ```
 
-## Requirements
+## Before you start
 
-**Quit Razer Synapse before making changes.**
+**Windows 10/11 (x64). Quit Razer Synapse before making changes.**
 
 Synapse caches device state, so its UI will not refresh after an external write — it looks like
-nothing happened. The GUI has a "Quit Synapse & Connect" button in the top bar.
+nothing happened. The GUI's top bar has a **Quit** button that shuts Synapse down and then
+connects to the device.
 
-Once done, you can reopen Synapse freely; it will not overwrite the values written here
+Once you're done, you can reopen Synapse freely; it will not overwrite the values written here
 (verified on hardware).
 
 ## How it works
@@ -231,8 +233,8 @@ Commands (format `[payload length, class, id]`):
 ### A pitfall worth documenting
 
 The switch was originally read with `[3, 7, 133]`, which always returned `status=5`
-(unsupported command). That led to the wrong conclusion that "firmware accepts writes but
-ignores them", and the workaround of clamping the timeout to 65535 s.
+(unsupported command). That led to the mistaken conclusion that the firmware accepted writes
+but ignored them — and to a workaround that clamped the timeout to 65535 s.
 
 Re-decompiling the module revealed the culprit:
 
@@ -244,8 +246,8 @@ g = (new Uint8Array([3,7,133]), new Uint8Array([3,7,134]), ...,
 That is a comma expression — **the actual value is the last item, `[1,7,136]`**; everything
 before it is dead code. The export map has `bm:()=>g` for `Get Auto Sleep Mode`.
 
-With `id=136` the switch reads and writes perfectly, which is what made a real
-"power saving off" possible instead of the timeout workaround.
+With `id=136` the switch reads and writes perfectly, which is what made it possible to
+actually turn power saving off, instead of relying on the timeout workaround.
 
 ### Packet format
 
@@ -254,12 +256,12 @@ With `id=136` the switch reads and writes perfectly, which is what made a real
 ```
 buf[0]   = 0                status
 buf[1]   = transactionId    1..31, wraps around
-buf[2..3] = command length  (high byte only when > 255)
+buf[2..3] = command length  (buf[2] stays 0 unless > 255)
 buf[4..5] = data length
 buf[6]   = class
 buf[7]   = id
 buf[8..] = payload
-buf[61]  = checksum         XOR of buf[2..87]
+buf[61]  = checksum         XOR of buf[2..62]
 buf[62]  = 0
 ```
 
@@ -282,18 +284,18 @@ A fuller protocol write-up lives in the docstring at the top of [`mako_power.py`
 
 | Test | Result |
 |---|---|
-| All four timeout presets (900/1800/2700/3600 s) | Switch on, timeout read back correctly |
+| All four timeout presets (900/1800/2700/3600 s) | Switch and timeout both read back correctly |
 | "Off" preset (switch only, no timeout write) | `enabled=0`, timeout unchanged |
 | After USB disable/enable | Settings retained, persisted to firmware |
-| Synapse reads back after restart | `{"enabled":1} {"timeToSleep":1800}` recognized, not overwritten |
+| Synapse reads back after restart | `enabled=1`, `timeToSleep=1800` recognized, not overwritten |
 | Language toggle latency | 1–3 ms |
 | Packaged exe cold start | No console window (`CREATE_NO_WINDOW`) |
 
 ## Known limitations
 
-- Only tested on Mako X (PID `05AD`); other models in the family are unverified
+- Only tested on Mako X (PID `05AD`); other models in the lineup are unverified
 - Relies on a reverse-engineered private protocol — a firmware update may change behavior
-- Synapse must be quit before each change (it caches state)
+- You must quit Synapse before each change (it caches device state)
 - Windows only (`tasklist` / `taskkill` / Win32 APIs)
 
 [↑ Back to 中文](#中文)
