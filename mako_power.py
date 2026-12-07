@@ -42,7 +42,7 @@ Synapse 的 Mako X 模块（productId 1453）在写入省电设置时存在缺�
   buf[6] = class
   buf[7] = id
   buf[8..] = 载荷
-  buf[61] = 校验和              buf[2..87] 全部异或
+  buf[61] = 校验和              buf[2..62] 全部异或
   buf[62] = 0
 
 响应解析（get_feature_report 返回，r[0] 是 reportId）：
@@ -167,7 +167,7 @@ class MakoX:
 
     @staticmethod
     def _checksum(buf):
-        """buf[2..87] 全部异或。"""
+        """buf[2..62] 全部异或（报文体 63 字节，越界部分自然跳过）。"""
         acc = 0
         for i in range(2, 88):
             if i < len(buf):
@@ -494,7 +494,7 @@ def cmd_set(m, args):
 
 def main():
     p = argparse.ArgumentParser(
-        description="Mako X 省电设置修复工具（绕过 Synapse）",
+        description="Mako X 省电设置（绕过 Synapse 直接写 HID）",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""示例:
   python mako_power.py status              读取当前状态

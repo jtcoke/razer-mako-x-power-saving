@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Mako X 节能设置（图形界面）
+Mako X 省电设置（图形界面）
 ===========================
 
-Razer Mako X（灰鲭鲨 X）节能待机时间切换工具。
+Razer Mako X（灰鲭鲨 X）省电待机时间切换工具。
 
 绕过 Razer Synapse，直接通过 HID 协议写入设备固件，设置持久化。
 
 档位：
-  15 / 30 / 45 / 60 分钟 —— 与官方 Synapse 一致，写入时同时开启节能开关
-  关闭节能              —— 真正关闭固件的自动休眠开关
+  15 / 30 / 45 / 60 分钟 —— 与官方 Synapse 一致，写入时同时开启省电开关
+  关闭省电              —— 真正关闭固件的自动休眠开关
 
 界面语言：自动识别系统语言（中/英），也可手动切换。
 协议层复用 mako_power.py 中的 MakoX 类。
@@ -46,12 +46,12 @@ def _res(name):
 
 # ---------------------------------------------------------------- 档位定义
 
-# 关闭档的占位键。它不会作为时长写入设备——点这个档位只关节能开关，
+# 关闭档的占位键。它不会作为时长写入设备——点这个档位只关省电开关，
 # 待机时长保持原值。用 65535 只是借一个不会被真实时长用到的值，
 # 作为 buttons 字典的 key 和"关闭档"判定标识。
 DISABLED_KEY = 65535
 
-# (秒数, 是否开启节能开关)
+# (秒数, 是否开启省电开关)
 OPTIONS = [
     (15 * 60, True),
     (30 * 60, True),
@@ -64,14 +64,14 @@ OPTIONS = [
 
 T = {
     "zh": {
-        "title": "Mako X 节能设置",
+        "title": "Mako X 省电设置",
         "subtitle": "直接写入设备固件，设置持久化，重启不丢。",
         "synapse_running": "Razer Synapse 正在运行",
         "synapse_ok": "Synapse 已退出",
         "btn_kill": "退出 Synapse 并连接",
         "current": "当前状态",
-        "switch_on": "节能开关：已开启",
-        "switch_off": "节能开关：已关闭",
+        "switch_on": "省电开关：已开启",
+        "switch_off": "省电开关：已关闭",
         "duration": "待机时长：{v}",
         "reading": "读取中…",
         "need_synapse": "需先退出 Synapse",
@@ -81,18 +81,12 @@ T = {
         "opt_30": "30 分钟",
         "opt_45": "45 分钟",
         "opt_60": "60 分钟",
-        "opt_off": "关闭节能",
-        "note": "",
-        "writing": "正在写入 {label} …",
-        "written_ok": "已写入并回读确认：{label}",
-        "written_on": "节能已开启：{label}",
-        "written_off": "节能已关闭",
+        "opt_off": "关闭省电",
+        "writing": "正在写入 {label}…",
+        "written_on": "省电已开启：{label}",
         "mismatch": "回读不一致：期望 {exp}，实际 {got}",
-        "write_fail": "写入失败：status={st}",
         "channel_busy": "设备通道被占用，可能被 Synapse 抢占了。",
         "kill_offer": "是否退出 Synapse 后再试？",
-        "kill_confirm": "退出 Synapse",
-        "kill_cancel": "取消",
         "dlg_kill_title": "退出 Synapse",
         "dlg_kill_text": "将结束所有 RazerAppEngine 进程。\n\n"
                          "期间键鼠灯效、配置文件切换会暂时失效，\n"
@@ -100,12 +94,11 @@ T = {
         "dlg_kill_fail": "退出失败",
         "dlg_op_fail": "操作失败",
         "action_read": "读取状态",
-        "action_write": "设置节能",
+        "action_write": "设置省电",
         "fail_msg": "{action}失败：\n\n{err}",
         "lang_btn": "EN",
         "lang_tip": "切换语言 / Switch language",
         "dur_min": "{m} 分钟",
-        "dur_hour": "约 {h} 小时",
         "dur_sec": "{s} 秒",
     },
     "en": {
@@ -127,17 +120,11 @@ T = {
         "opt_45": "45 min",
         "opt_60": "60 min",
         "opt_off": "OFF",
-        "note": "",
-        "writing": "Writing {label} …",
-        "written_ok": "Written and verified: {label}",
+        "writing": "Writing {label}…",
         "written_on": "Power saving ON: {label}",
-        "written_off": "Power saving OFF",
         "mismatch": "Read-back mismatch: expected {exp}, got {got}",
-        "write_fail": "Write failed: status={st}",
         "channel_busy": "Device channel busy, Synapse may be holding it.",
         "kill_offer": "Quit Synapse and try again?",
-        "kill_confirm": "Quit Synapse",
-        "kill_cancel": "Cancel",
         "dlg_kill_title": "Quit Synapse",
         "dlg_kill_text": "All RazerAppEngine processes will be terminated.\n\n"
                          "Keyboard/mouse lighting and profile switching "
@@ -151,7 +138,6 @@ T = {
         "lang_btn": "中文",
         "lang_tip": "Switch language / 切换语言",
         "dur_min": "{m} min",
-        "dur_hour": "about {h} h",
         "dur_sec": "{s} s",
     },
 }
@@ -377,7 +363,7 @@ def read_state():
 
 
 def write_state(seconds, enable):
-    """写入节能设置。
+    """写入省电设置。
 
     15/30/45/60 档：开开关 + 写对应时长，Synapse 读回 enabled=1 可正常同步。
     关闭档：只关开关，待机时长保持不变——开关关闭后时长字段不生效，
@@ -411,6 +397,7 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.lang = detect_lang()
         self._threads = []
+        self._jobs = {}             # worker -> (thread, on_done)
         self._state = None          # {"enabled":.., "seconds":..}
         self._synapse_on = False    # 最近一次探测到的雷云状态
         self._msg = None            # (key, kwargs)，渲染时翻译
@@ -591,8 +578,8 @@ class MainWindow(QMainWindow):
     def _set_btn_text(self, btn, text):
         """设置按钮文字，禁用 & 助记符解析。
 
-        Qt 会把 "&" 后的字符当作快捷键标记吃掉（"Quit Synapse & Connect"
-        会显示成 "Quit Synapse _Connect"）。这里统一转义成 &&。
+        Qt 会把 "&" 后的字符当作快捷键标记吃掉（"A & B" 会显示成 "A _B"）。
+        这里统一转义成 &&。
         """
         btn.setText(text.replace("&", "&&"))
 
@@ -664,16 +651,29 @@ class MainWindow(QMainWindow):
                 QApplication.restoreOverrideCursor()
 
     def _run(self, action, fn, on_done):
+        """在后台线程执行 fn，结果交回主线程的 on_done。
+
+        关键：信号必须连到 MainWindow 的绑定方法，不能连 lambda。
+        连 lambda 时 PySide 按 DirectConnection 执行，回调会跑在工作线程里；
+        在那里调用 setEnabled/setText/QMessageBox 属于跨线程操作 UI，
+        Qt 把它定义为未定义行为，表现为偶发崩溃或界面不刷新。
+        连 QObject 的绑定方法才会走 AutoConnection，队列投递回 GUI 线程。
+        """
         self._begin_busy()
         thread = QThread(self)
         worker = Worker(action, fn)
         worker.moveToThread(thread)
         thread.started.connect(worker.run)
-        worker.finished.connect(
-            lambda a, r: self._finish(thread, worker, a, r, on_done))
-        worker.failed.connect(lambda a, e: self._fail(thread, worker, a, e))
+        worker.finished.connect(self._on_job_finished)
+        worker.failed.connect(self._on_job_failed)
+        self._jobs[worker] = (thread, on_done)
         thread.start()
         self._threads.append((thread, worker))
+
+    def _take_job(self):
+        """取出 sender 对应的任务，返回 (worker, (thread, on_done))。"""
+        worker = self.sender()
+        return worker, self._jobs.pop(worker, None)
 
     def _cleanup(self, thread, worker):
         thread.quit()
@@ -681,12 +681,20 @@ class MainWindow(QMainWindow):
         if (thread, worker) in self._threads:
             self._threads.remove((thread, worker))
 
-    def _finish(self, thread, worker, action, result, on_done):
+    def _on_job_finished(self, action, result):
+        worker, job = self._take_job()
+        if job is None:
+            return
+        thread, on_done = job
         self._cleanup(thread, worker)
         self._end_busy()
         on_done(result)
 
-    def _fail(self, thread, worker, action, err):
+    def _on_job_failed(self, action, err):
+        worker, job = self._take_job()
+        if job is None:
+            return
+        thread, _on_done = job
         self._cleanup(thread, worker)
         self._end_busy()
         QMessageBox.critical(
@@ -694,21 +702,13 @@ class MainWindow(QMainWindow):
             self.tr("fail_msg", action=action, err=err))
         self.refresh()
 
-    def _update_synapse_bar(self):
-        """探测 Synapse 是否在运行，然后渲染状态栏。
-
-        2026-12-05：恢复「先退出 Synapse 再修改」的逻辑——
-        实测 Synapse 运行时会缓存设备状态，工具写入后它的界面不会立即刷新，
-        反而造成"改了没生效"的错觉。因此明确要求先退出，改完再打开。
-
-        注意：本方法会跑 tasklist 子进程，不要在语言切换路径里调用。
-        """
-        self._synapse_on = synapse_running()
-        self._refresh_synapse_text(self._synapse_on)
-        return self._synapse_on
-
     def _refresh_synapse_text(self, running):
-        """仅按已有的 running 状态刷新文案，不探测进程。"""
+        """仅按已有的 running 状态刷新文案，不探测进程。
+
+        探测放在后台线程（refresh → _probe_and_read），这里只负责画。
+        雷云运行时会缓存设备状态，工具写入后它的界面不刷新，
+        看起来像"改了没生效"，所以明确要求先退出、改完再打开。
+        """
         if running:
             self.lbl_synapse.setText(self.tr("synapse_running"))
             self.lbl_synapse.setObjectName("warn")
@@ -722,6 +722,19 @@ class MainWindow(QMainWindow):
 
     # -- 渲染 ------------------------------------------------------------
 
+    def _set_switch(self, text, ok=None):
+        """设置"开关"这一行的文本与配色。
+
+        ok=True 用主色、False 用警示色、None 保持当前样式。
+        之前有几处只改文本不改 objectName，导致"读取失败"顶着绿色显示。
+        """
+        self.lbl_switch.setText(text)
+        if ok is None:
+            return
+        self.lbl_switch.setObjectName("value" if ok else "warn")
+        self.lbl_switch.style().unpolish(self.lbl_switch)
+        self.lbl_switch.style().polish(self.lbl_switch)
+
     def _fmt_duration(self, secs):
         if secs % 60 == 0:
             return self.tr("dur_min", m=secs // 60)
@@ -734,13 +747,11 @@ class MainWindow(QMainWindow):
         enabled = st.get("enabled")
         secs = st.get("seconds")
 
-        self.lbl_switch.setText(
-            self.tr("switch_on") if enabled == 1 else self.tr("switch_off"))
-        self.lbl_switch.setObjectName("value" if enabled == 1 else "warn")
-        self.lbl_switch.style().unpolish(self.lbl_switch)
-        self.lbl_switch.style().polish(self.lbl_switch)
+        self._set_switch(
+            self.tr("switch_on") if enabled == 1 else self.tr("switch_off"),
+            ok=(enabled == 1))
 
-        # 关闭节能时不显示待机时长——时长字段此时不生效，
+        # 关闭省电时不显示待机时长——时长字段此时不生效，
         # 显示出来反而让人误以为还在按那个时长休眠。
         if enabled == 1 and secs is not None:
             self.lbl_duration.setText(
@@ -785,18 +796,9 @@ class MainWindow(QMainWindow):
         """探测 Synapse 状态并读取设备，全部在后台线程完成。
 
         原先 _update_synapse_bar() 里的 tasklist 子进程跑在主线程，
-        会让界面卡住、光标转圈，现在和 read_state 合并成一个后台任务。
+        会让界面卡住，现在和 read_state 合并成一个后台任务。
         """
-        self._begin_busy()
-        thread = QThread(self)
-        worker = Worker(self.tr("action_read"), self._probe_and_read)
-        worker.moveToThread(thread)
-        thread.started.connect(worker.run)
-        worker.finished.connect(
-            lambda a, r: self._finish(thread, worker, a, r, self._on_refresh))
-        worker.failed.connect(lambda a, e: self._fail(thread, worker, a, e))
-        thread.start()
-        self._threads.append((thread, worker))
+        self._run(self.tr("action_read"), self._probe_and_read, self._on_refresh)
 
     @staticmethod
     def _probe_and_read():
@@ -814,10 +816,7 @@ class MainWindow(QMainWindow):
             # 雷云在运行：提示先退出，不读设备（它会缓存旧状态）
             self._state = None
             self._msg = None
-            self.lbl_switch.setText(self.tr("need_synapse"))
-            self.lbl_switch.setObjectName("warn")
-            self.lbl_switch.style().unpolish(self.lbl_switch)
-            self.lbl_switch.style().polish(self.lbl_switch)
+            self._set_switch(self.tr("need_synapse"), ok=False)
             self.lbl_duration.setText("")
             self.lbl_msg.setText("")
             for b in self.buttons.values():
@@ -838,7 +837,7 @@ class MainWindow(QMainWindow):
             self._set_msg()
         else:
             self._state = None
-            self.lbl_switch.setText(self.tr("read_fail"))
+            self._set_switch(self.tr("read_fail"), ok=False)
             self.lbl_duration.setText("")
 
     def _label_key_for(self, secs):
@@ -861,8 +860,8 @@ class MainWindow(QMainWindow):
 
         if not r["ok"]:
             if not self._device_present():
-                self.lbl_msg.setText(self.tr("read_fail"))
                 self._msg = None
+                self._set_switch(self.tr("read_fail"), ok=False)
                 return
             self._prompt_quit_synapse(
                 self.tr("channel_busy") + "\n" + self.tr("kill_offer"))
@@ -878,7 +877,7 @@ class MainWindow(QMainWindow):
             ok = got_en == 0
 
         if ok:
-            # 状态卡已经显示"节能开关：已关闭"，这里不再重复；
+            # 状态卡已经显示"省电开关：已关闭"，这里不再重复；
             # 时长档也不重复（卡片里有待机时长），只在出错时才占用这行。
             self._set_msg()
         else:
@@ -916,26 +915,17 @@ class MainWindow(QMainWindow):
 
     def _quit_synapse_then_refresh(self):
         """退出 Synapse 放后台执行——kill_synapse 内部最多等 9 秒。"""
-        self._begin_busy()
-        thread = QThread(self)
-        worker = Worker(self.tr("btn_kill"), kill_synapse)
-        worker.moveToThread(thread)
-        thread.started.connect(worker.run)
-        worker.finished.connect(
-            lambda a, r: self._after_kill(thread, worker, r))
-        worker.failed.connect(
-            lambda a, e: self._after_kill(thread, worker, e))
-        thread.start()
-        self._threads.append((thread, worker))
+        self._run(self.tr("btn_kill"), kill_synapse, self._after_kill)
 
-    def _after_kill(self, thread, worker, err):
-        self._cleanup(thread, worker)
-        self._end_busy()
+    def _after_kill(self, err):
         if err:
             QMessageBox.warning(self, self.tr("dlg_kill_fail"), str(err))
         self.refresh()
 
     def closeEvent(self, event):
+        # 先清空任务表：线程已投递但未处理的回调会因为找不到 job 而直接返回，
+        # 不会去操作已经销毁的控件
+        self._jobs.clear()
         for thread, _w in list(self._threads):
             thread.quit()
             thread.wait(2000)

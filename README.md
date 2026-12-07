@@ -3,7 +3,7 @@
 绕过 Razer Synapse 直接读写 **Razer Mako X（雷蛇灰鲭鲨 X）** 的省电配置。
 Write power-saving settings to the **Razer Mako X** directly, bypassing Razer Synapse.
 
-解决 Synapse 无法保存节能待机时间的问题——不是操作问题，是 Synapse 该设备模块的 bug。
+解决 Synapse 无法保存省电待机时间的问题——不是操作问题，是 Synapse 该设备模块的 bug。
 Fixes Synapse's inability to save the auto-sleep timeout — a bug in its Mako X module, not user error.
 
 **中文** | [English](#english)
@@ -30,8 +30,8 @@ Mako X 的模块版本是 `1.0.0`，Razer 服务器更新清单返回 `null`，�
 
 ## 功能
 
-- **四个时长档**：15 / 30 / 45 / 60 分钟（与官方一致），外加关闭节能
-- **关闭节能**只关闭固件的自动休眠开关，**不改待机时长**——切回任一档位时原时长还在
+- **四个时长档**：15 / 30 / 45 / 60 分钟（与官方一致），外加关闭省电
+- **关闭省电**只关闭固件的自动休眠开关，**不改待机时长**——切回任一档位时原时长还在
 - 设置写入设备固件，**断电重启不丢**
 - 中文 / 英文双语，自动识别系统语言，可手动切换
 - 检测 Synapse 占用，可一键退出
@@ -97,7 +97,7 @@ g = (new Uint8Array([3,7,133]), new Uint8Array([3,7,134]), ...,
 
 这是逗号表达式，**实际取值是最后一项 `[1,7,136]`**，前面全是弃用值。导出表 `bm:()=>g` 对应 `Get Auto Sleep Mode`。
 
-改用 `id=136` 后开关读写完全正常，才确认「关闭节能」可以真正关掉开关，不需要靠改时长规避。
+改用 `id=136` 后开关读写完全正常，才确认「关闭省电」可以真正关掉开关，不需要靠改时长规避。
 
 ### 报文格式
 
